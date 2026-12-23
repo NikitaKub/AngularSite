@@ -1,9 +1,11 @@
 export interface ProductModel {
-    id:number,
-    name:string,
-    code:string,
-    brand:string,
-    details:string,
-    price:number,
-    stock:boolean
+    id: number;
+    name: string;
+    code: string;
+    brand: string;
+    price: number;
+    stock: boolean;
+    category?: string;
+    carMake?: string;
+    image?: string;
 }

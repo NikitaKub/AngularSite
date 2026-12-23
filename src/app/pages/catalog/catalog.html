@@ -1,0 +1,207 @@
+<main class="catalog_page">
+  <div class="page_title_sector">
+    <h1 class="main_header_title">Каталог автозапчастин</h1>
+  </div>
+
+  <div class="catalog_layout">
+    
+    <!-- Лівий блок: Фільтри та категорії -->
+    <aside class="catalog_sidebar">
+      
+      <!-- Блок категорій -->
+      <div class="filter_card">
+        <h3 class="filter_title">Категорії</h3>
+        <ul class="categories_list">
+          @for (cat of categories; track cat) {
+            <li 
+              [class.active]="selectedCategory() === cat"
+              (click)="selectCategory(cat)">
+              <span>{{ cat }}</span>
+              <span class="cat_arrow">›</span>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <!-- Фільтри товарів -->
+      <div class="filter_card filters_box">
+        <div class="filter_header_row">
+          <h3 class="filter_title">Фільтри</h3>
+          @if (hasActiveFilters()) {
+            <button class="reset_btn" (click)="resetFilters()">Скинути</button>
+          }
+        </div>
+
+        <!-- Наявність -->
+        <div class="filter_group">
+          <label class="checkbox_label">
+            <input 
+              type="checkbox" 
+              [checked]="onlyInStock()" 
+              (change)="onlyInStock.set(!onlyInStock())">
+            <span class="custom_check"></span>
+            <span class="label_text">Тільки в наявності</span>
+          </label>
+        </div>
+
+        <!-- Ціна -->
+        <div class="filter_group">
+          <span class="group_title">Ціна (₴)</span>
+          <div class="price_range_inputs">
+            <input 
+              type="number" 
+              placeholder="Від" 
+              [ngModel]="minPrice()" 
+              (ngModelChange)="minPrice.set($event)">
+            <span class="price_dash">—</span>
+            <input 
+              type="number" 
+              placeholder="До" 
+              [ngModel]="maxPrice()" 
+              (ngModelChange)="maxPrice.set($event)">
+          </div>
+        </div>
+
+        <!-- Марка автомобіля -->
+        <div class="filter_group">
+          <span class="group_title">Марка автомобіля</span>
+          <div class="checkbox_list">
+            @for (make of availableCarMakes; track make) {
+              <label class="checkbox_label">
+                <input 
+                  type="checkbox" 
+                  [checked]="selectedCarMakes().includes(make)"
+                  (change)="toggleCarMake(make)">
+                <span class="custom_check"></span>
+                <span class="label_text">{{ make }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <!-- Виробник / Бренд -->
+        <div class="filter_group">
+          <span class="group_title">Виробник</span>
+          <div class="checkbox_list">
+            @for (brand of availableBrands; track brand) {
+              <label class="checkbox_label">
+                <input 
+                  type="checkbox" 
+                  [checked]="selectedBrands().includes(brand)"
+                  (change)="toggleBrand(brand)">
+                <span class="custom_check"></span>
+                <span class="label_text">{{ brand }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+      </div>
+
+    </aside>
+
+    <!-- Правий блок: Товари та сортування -->
+    <section class="catalog_main">
+      
+      <!-- Верхня панель: кількість + сортування -->
+      <div class="catalog_top_bar">
+        <div class="results_count">
+          Знайдено товарів: <strong>{{ filteredProducts().length }}</strong>
+        </div>
+
+        <div class="sorting_wrapper">
+          <label for="sort_select">Сортування:</label>
+          <select 
+            id="sort_select" 
+            [ngModel]="sortOrder()" 
+            (ngModelChange)="sortOrder.set($event)">
+            <option value="popular">За популярністю</option>
+            <option value="price-asc">Від дешевших до дорогих</option>
+            <option value="price-desc">Від дорогих до дешевших</option>
+            <option value="name">За назвою (А-Я)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Активні фільтри (теги) -->
+      @if (hasActiveFilters()) {
+        <div class="active_chips_row">
+          @if (selectedCategory() !== 'Всі категорії') {
+            <span class="filter_chip" (click)="selectCategory('Всі категорії')">
+              Категорія: {{ selectedCategory() }} ✕
+            </span>
+          }
+          @for (brand of selectedBrands(); track brand) {
+            <span class="filter_chip" (click)="toggleBrand(brand)">
+              Бренд: {{ brand }} ✕
+            </span>
+          }
+          @for (make of selectedCarMakes(); track make) {
+            <span class="filter_chip" (click)="toggleCarMake(make)">
+              Авто: {{ make }} ✕
+            </span>
+          }
+          @if (onlyInStock()) {
+            <span class="filter_chip" (click)="onlyInStock.set(false)">
+              Тільки в наявності ✕
+            </span>
+          }
+          @if (minPrice() !== null || maxPrice() !== null) {
+            <span class="filter_chip" (click)="minPrice.set(null); maxPrice.set(null)">
+              Ціна: {{ minPrice() || 0 }} - {{ maxPrice() || '∞' }} ₴ ✕
+            </span>
+          }
+        </div>
+      }
+
+      <!-- Сітка карток товарів -->
+      @if (filteredProducts().length > 0) {
+        <div class="products_grid">
+          @for (product of filteredProducts(); track product.id) {
+            <div class="product_container">
+              
+              <div class="product_badge_row">
+                <span class="stock_badge" [class.out_of_stock]="!product.stock">
+                  {{ product.stock ? 'В наявності' : 'Немає в наявності' }}
+                </span>
+                <span class="product_code">Арт: {{ product.code }}</span>
+              </div>
+
+              <div class="product_image_box">
+                <img class="product_view" src="/images/product_placeholder.png" [alt]="product.name">
+              </div>
+
+              <span class="product_brand">{{ product.brand }}</span>
+              <a href="#" class="product_name">{{ product.name }}</a>
+
+              <div class="product_footer">
+                <div class="price_wrapper">
+                  <span class="price_currency">грн</span>
+                  <span class="product_price">{{ product.price }} ₴</span>
+                </div>
+
+                <button class="product_buy_button" [disabled]="!product.stock" title="Додати до кошика">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512">
+                    <path fill="currentColor" d="M24-16C10.7-16 0-5.3 0 8S10.7 32 24 32l45.3 0c3.9 0 7.2 2.8 7.9 6.6l52.1 286.3c6.2 34.2 36 59.1 70.8 59.1L456 384c13.3 0 24-10.7 24-24s-10.7-24-24-24l-255.9 0c-11.6 0-21.5-8.3-23.6-19.7l-5.1-28.3 303.6 0c30.8 0 57.2-21.9 62.9-52.2L568.9 69.9C572.6 50.2 557.5 32 537.4 32l-412.7 0-.4-2c-4.8-26.6-28-46-55.1-46L24-16zM208 512a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm224 0a48 48 0 1 0 0-96 48 48 0 1 0 0 96z"/>
+                  </svg>
+                  <span>Купити</span>
+                </button>
+              </div>
+
+            </div>
+          }
+        </div>
+      } @else {
+        <!-- Якщо нічого не знайдено -->
+        <div class="empty_state section_card">
+          <div class="empty_icon">🔍</div>
+          <h3>За вашим запитом нічого не знайдено</h3>
+          <p>Спробуйте послабити фільтри або обрати іншу категорію</p>
+          <button class="reset_main_btn" (click)="resetFilters()">Скинути всі фільтри</button>
+        </div>
+      }
+
+    </section>
+
+  </div>
+</main>
