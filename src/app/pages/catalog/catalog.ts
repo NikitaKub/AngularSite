@@ -4,10 +4,30 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ProductService } from '../../core/services/product-service';
 import { ProductModel } from '../../core/models/product-model';
+import { ProductCard } from '../../shared/components/product-card/product-card';
+
+const CAR_DATABASE: Record<string, string[]> = {
+  GEELY: ['Всі моделі', 'CK / CK-2', 'MK / MK Cross', 'Emgrand EC7', 'GC6'],
+  CHERY: [
+    'Всі моделі',
+    'Amulet (A15)',
+    'Tiggo (T11 / FL)',
+    'Elara (A21)',
+    'Eastar',
+    'QQ (S11)',
+    'Kimo',
+    'Jaggi',
+  ],
+  DAEWOO: ['Всі моделі', 'Lanos', 'Sens', 'Matiz', 'Nexia'],
+  'GREAT WALL': ['Всі моделі', 'Hover H3', 'Hover H5', 'Safe'],
+  BYD: ['Всі моделі', 'F3', 'F0'],
+  LIFAN: ['Всі моделі', '520 / 620'],
+  MG: ['Всі моделі', 'MG 350 / 550 / 6'],
+};
 
 @Component({
   selector: 'app-catalog',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ProductCard],
   templateUrl: './catalog.html',
   styleUrl: './catalog.css',
 })
@@ -23,9 +43,6 @@ export class Catalog {
     'Двигун і система вихлопу'
   ];
 
-  availableBrands = ['BREMBO', 'INA-FOR', 'BOSCH', 'CTR', 'MOTUL'];
-  availableCarMakes = ['GEELY', 'CHERY', 'DAEWOO', 'BYD', 'GREAT WALL'];
-
   selectedCategory = signal<string>('Всі категорії');
   selectedBrands = signal<string[]>([]);
   selectedCarMakes = signal<string[]>([]);
@@ -34,7 +51,43 @@ export class Catalog {
   maxPrice = signal<number | null>(null);
   sortOrder = signal<'popular' | 'price-asc' | 'price-desc' | 'name'>('popular');
 
+  // Нові фільтри: VIN та Марка/Модель
+  vinSearch = signal<string>('');
+  selectedCarMake = signal<string>('');
+  selectedCarModel = signal<string>('');
+
   allProducts: ProductModel[] = this.productService.getAllProducts();
+
+  availablebBrands = [...new Set(this.allProducts.map(item => item.brand))];
+  availableMakes = Object.keys(CAR_DATABASE);
+  // Доступні моделі для поточної обраної марки
+  availableModels = computed(() => {
+    const make = this.selectedCarMake();
+    return make && CAR_DATABASE[make] ? CAR_DATABASE[make] : [];
+  });
+
+  // Автоматичне визначення марки за VIN-кодом (WMI префікси)
+  detectedVinInfo = computed(() => {
+    const vin = this.vinSearch().trim().toUpperCase();
+    if (vin.length < 3) return null;
+
+    if (vin.startsWith('LB3') || vin.startsWith('966')) {
+      return { make: 'GEELY', label: 'Визначено авто: GEELY' };
+    }
+    if (vin.startsWith('LVV')) {
+      return { make: 'CHERY', label: 'Визначено авто: CHERY' };
+    }
+    if (vin.startsWith('LGW')) {
+      return { make: 'GREAT WALL', label: 'Визначено авто: GREAT WALL' };
+    }
+    if (vin.startsWith('LGX')) {
+      return { make: 'BYD', label: 'Визначено авто: BYD' };
+    }
+    if (vin.startsWith('KL1') || vin.startsWith('Y6D') || vin.startsWith('KLA')) {
+      return { make: 'DAEWOO', label: 'Визначено авто: DAEWOO / ZAZ' };
+    }
+    return null;
+  });
 
   filteredProducts = computed(() => {
     let result = [...this.allProducts];

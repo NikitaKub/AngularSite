@@ -16,10 +16,14 @@ import { ProductService } from '../../core/services/product-service';
   styleUrl: './home.css',
 })
 export class Home {
-  productsList:ProductModel[] = [];
   productsService:ProductService = inject(ProductService);
 
+  popularProducts: ProductModel[] = [];
+  newProducts: ProductModel[] = [];
+
   constructor(){
-    this.productsList = this.productsService.getAllProducts();
+    let productsList = this.productsService.getAllProducts();
+    this.popularProducts = productsList.slice(0, 4);
+    this.newProducts = productsList.slice(4, 8);
   }
 }
